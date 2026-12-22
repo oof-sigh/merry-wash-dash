@@ -30,10 +30,10 @@ dialog{color:#fff4da}input:not([type=range],[type=checkbox]){width:100%;font:16p
 <footer><button id=faces>👨‍👩‍👧 Family</button><button id=beer>🍺 Drop beer × 3</button><button id=share aria-label="Share game">↗ Share</button></footer>
 <a id=make hidden href="?new=1" target="_blank" rel="noopener" style="display:block;background:#ffce67;color:#13283e;padding:12px;border-radius:12px;text-decoration:none;margin-top:10px">🎁 Create your own game</a><div id=hint>Swipe to steer · Arrow keys · Space drops beer</div>
 </main>
-<dialog id=setup><h2>Meet the family</h2><p>Choose photos and add your own catch phrases. Expand any pursuer’s dialogue to add family in-jokes. Crops and phrases stay here until you share a link.</p>Kids <select id=count></select> Pets <select id=pets><option>0</option><option>1</option><option>2</option></select><div id=family></div><button class=go id=done>Done</button><p><button id=clearPics>Remove all photos</button></p></dialog>
+<dialog id=setup><h2>Meet the family</h2><p>Choose photos and add your own catch phrases. Expand any pursuer’s dialogue to add family in-jokes. Crops and phrases stay on your device until you share. Sharing saves an encrypted copy for 30 days.</p>Kids <select id=count></select> Pets <select id=pets><option>0</option><option>1</option><option>2</option></select><div id=family></div><button class=go id=done>Done</button><p><button id=clearPics>Remove all photos</button></p></dialog>
 <dialog id=editor><h2>Centre the face</h2><p>Drag to move and slide to zoom</p><canvas id=crop width=240 height=240></canvas><input type=range id=zoom min=1 max=8 step=.01><p><button id=cancel>Cancel</button> <button id=save>Use face</button></p></dialog>
 <input hidden id=file type=file accept="image/*">
-<dialog id=sharing><h2>🎁 Send the game</h2><p id=progress></p><div id=ready hidden><div class=preview><img src="laundry-basket.png" alt="Laundry basket"><div>Never Ending Laundry<p>A Christmas maze for the whole family.</p></div></div><label><input id=lock type=checkbox checked> Require a separate code</label><p id=warning></p><details><summary style="cursor:pointer;color:#ffce67;padding:10px">Create short link · JSONBlob account needed</summary><p>1. Copy the encrypted game. Sign in to <a href="https://jsonblob.com/" target="_blank" rel="noopener noreferrer">JSONBlob</a>, select New, replace the sample text with the copied data and save.</p><input readonly id=payload aria-label="Encrypted game"><button id=copyData>Copy encrypted game</button><p>2. Paste the saved blob’s address below. Keep the unlock code out of JSONBlob.</p><input id=address placeholder="https://jsonblob.com/…" aria-label="Saved blob address"><button id=shorten class=go>Verify and shorten</button></details><p id=storage>The full link works without an account. Short links depend on JSONBlob availability.</p><input id=url aria-label="Game link" readonly><button id=send>Share…</button><button id=copyLink>Copy link</button><div id=codeBlock><p>Separate unlock code</p><input id=code readonly aria-label="Unlock code"><button id=copyCode>Copy code</button></div><p id=feedback role=status></p></div><button id=closeShare>Close</button></dialog>
+<dialog id=sharing><h2>🎁 Send the game</h2><p id=progress></p><div id=ready hidden><div class=preview><img src="laundry-basket.png" alt="Laundry basket"><div>Never Ending Laundry<p>A Christmas maze for the whole family.</p></div></div><label><input id=lock type=checkbox checked> Require a separate unlock code</label><p id=warning></p><p id=storage role=status></p><input id=url aria-label="Game link" readonly><button class=go id=send>Share on WhatsApp…</button><button id=copyLink>Copy link</button><div id=codeBlock><p>Separate unlock code</p><input id=code readonly aria-label="Unlock code"><button id=copyCode>Copy code</button></div><p id=feedback role=status></p></div><button id=closeShare>Close</button></dialog>
 <dialog id=unlock><h2>🎁 Never Ending Laundry</h2><p>Paste the code from the person who sent you the game.</p><input id=pin placeholder="Unlock code" autocapitalize=none spellcheck=false autocomplete=off><button class=go id=openGift>Open your present</button><p id=problem role=status></p><a href="./">Play without photos</a><p><a href="?new=1" target="_blank" rel="noopener">🎁 Create your own game</a></p></dialog>
 <script>
 const $=id=>document.getElementById(id),c=$('board').getContext('2d'),icons=['👩','🧔','👧','👦','👶','👩‍🦱','🧒','👱','🐶','🐱'],colors=['#ffda58','#ff786a','#ae94ff','#7be2ff','#ff96c8','#9fee78','#ffa453','#efefef','#f087aa','#efc397'],pics=[]
@@ -48,7 +48,7 @@ function who(i){return ['Mum 👑','Dad 🍺'][i]||(i>=8?'Pet '+(i-7):'Kid '+(i-
 best=+read('best')||0
 function photo(i,url){if(!url){pics[i]=null;return}let img=new Image;img.src=url;pics[i]=img}
 let custom={}
-if(!/^#(?:gift1|g)=/.test(location.hash)){icons.forEach((_,i)=>photo(i,read(i)));try{custom=JSON.parse(read('dialogue')||'{}')}catch{}}
+if(!/^#(?:gift1|g|c)=/.test(location.hash)){icons.forEach((_,i)=>photo(i,read(i)));try{custom=JSON.parse(read('dialogue')||'{}')}catch{}}
 function saveCustom(){write('dialogue',JSON.stringify(custom))}
 function cleanLines(s){return s.split(/\r?\n/).map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,8)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -276,7 +276,7 @@ chip(root+[12,19,24,19][k%4],beatTime,.16,'square',.011)
 beatTime+=.255
 }},50)
 const base=location.origin+location.pathname
-let secret='',giftURL='',guest=/^#(?:gift1|g)=/.test(location.hash)
+let generation=0,secret='',giftURL='',guest=/^#(?:gift1|g|c)=/.test(location.hash)
 const enc=a=>btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 const dec=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const importGift=s=>crypto.subtle.importKey('raw',dec(s),'AES-GCM',false,['decrypt'])
@@ -344,55 +344,65 @@ $('codeBlock').hidden=!locked
 $('warning').textContent=locked?'Send the link first. Give the code separately, ideally by another channel.':'Anyone who gets this link can see the faces and phrases. Only send it to people you trust.'
 }
 $('lock').onchange=outputGift
-$('share').onclick=async()=>{
-hold();$('shorten').hidden=false;$('shorten').disabled=false;put('storage','The full link works without an account. Short links depend on JSONBlob availability.');$('sharing').showModal();$('ready').hidden=true;$('lock').checked=true
-put('progress','Preparing your family link…')
-try{
-let [data,key]=await seal(await pack())
-$('payload').value=JSON.stringify({gift:data});$('address').value='';giftURL=base+'#gift1='+data;secret=key;$('code').value=secret
-outputGift();$('ready').hidden=false;put('progress','Choose a short link or copy the full link below.')
-}catch(e){put('progress',e.message||'Unable to prepare link. Try again.')}
+const api='https://never-ending-laundry.mick-cunningham-b57.workers.dev/gifts'
+async function cfGift(id,data){
+let url=api+(id?'/'+id:'')
+if(id&&!/^[a-f0-9]{24}$/.test(id))throw Error('Invalid game identifier')
+let res=await fetch(url,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json'}:{Accept:'application/json'},body:data?JSON.stringify({gift:data}):undefined,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000)})
+if(!res.ok)throw Error('Service returned '+res.status)
+return await res.json()
 }
-const api='https://jsonblob.com/api/jsonBlob'
-$('copyData').onclick=()=>copyField('payload')
-async function storageRequest(id){
-if(id&&!/^[a-zA-Z0-9_-]{6,64}$/.test(id))throw Error()
-let res=await fetch(api+(id?'/'+id:''),{method:'GET',headers:{Accept:'application/json'},credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000)})
+async function legacyGift(id){
+if(!/^[a-zA-Z0-9_-]{6,64}$/.test(id))throw Error()
+let res=await fetch('https://jsonblob.com/api/jsonBlob/'+id,{headers:{Accept:'application/json'},credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000)})
 if(!res.ok)throw Error()
-
 return (await res.json()).gift
 }
-$('shorten').onclick=async()=>{
-let old=giftURL
-$('shorten').disabled=true;put('storage','Checking the encrypted game…')
+$('share').onclick=async()=>{
+hold();let current=++generation
+$('sharing').showModal();$('ready').hidden=true;$('lock').checked=false
+put('progress','Preparing your encrypted game…')
 try{
-let data=old.split('#gift1=')[1],id=$('address').value.trim().split(/[?#]/)[0].split('/').filter(Boolean).pop()
-if(!id||await storageRequest(id)!==data)throw Error()
-if(giftURL!==old)return
-giftURL=base+'#g='+id;outputGift();$('shorten').hidden=true
-put('storage','Short link verified. The service may remove inactive games.')
-}catch{if(giftURL===old){put('storage','Could not verify the saved game. Check the address and content, or copy the full link.');$('shorten').disabled=false}}
+let [data,key]=await seal(await pack())
+if(current!==generation)return
+giftURL=base+'#gift1='+data;secret=key;$('code').value=secret
+put('progress','Creating a short link. Your photos and jokes are encrypted before upload.')
+try{
+let saved=await cfGift('',data)
+if(!/^[a-f0-9]{24}$/.test(saved.id))throw Error()
+let verified=await cfGift(saved.id)
+if(verified.gift!==data)throw Error()
+if(current!==generation)return
+giftURL=base+'#c='+saved.id
+put('storage','Link expires in 30 days.')
+}catch{
+if(current!==generation)return
+put('storage','Short links are temporarily unavailable. This full encrypted link works without the service.')
+}
+if(current!==generation)return
+outputGift();$('ready').hidden=false;put('progress','Your game is ready to share!')
+}catch(e){if(current===generation)put('progress',e.message||'Unable to prepare link. Try again.')}
 }
 async function copyField(id){
 let el=$(id);el.select()
-try{await navigator.clipboard.writeText(el.value);put('feedback',id==='payload'?'Encrypted game copied':id==='code'?'Code copied':'Link copied')}catch{put('feedback','Select and copy the highlighted text.')}
+try{await navigator.clipboard.writeText(el.value);put('feedback',id==='code'?'Code copied':'Link copied')}catch{put('feedback','Select and copy the highlighted text.')}
 }
 $('copyLink').onclick=()=>copyField('url')
 $('copyCode').onclick=()=>copyField('code')
 $('send').hidden=!navigator.share
 $('send').onclick=async()=>{try{await navigator.share({title:'Never Ending Laundry',text:'🧺 Your Christmas laundry challenge!',url:$('url').value})}catch(e){if(e.name!='AbortError')put('feedback','Use Copy link and paste it into WhatsApp.')}}
 $('closeShare').onclick=()=>$('sharing').close()
-$('sharing').onclose=()=>{$('payload').value='';secret=giftURL=$('url').value=$('code').value='';put('feedback','')}
+$('sharing').onclose=()=>{generation++;secret=giftURL=$('url').value=$('code').value='';put('feedback','')}
 async function openGift(){
 $('make').hidden=false
 $('faces').hidden=$('share').hidden=true
 $('unlock').showModal()
-let [body,key]=location.hash.split('=')[1].split('.'),remote=location.hash.startsWith('#g=')
+let [body,key]=location.hash.split('=')[1].split('.'),remote=location.hash.startsWith('#g=')||location.hash.startsWith('#c='),cloud=location.hash.startsWith('#c=')
 async function unlock(value){
 try{
 if(!body||body.length>7100||value.length!==22)throw Error()
 let encrypted=body
-if(remote){put('problem','Opening your game…');try{encrypted=await storageRequest(body);if(typeof encrypted!='string'||encrypted.length>7100)throw Error()}catch{put('problem','Could not retrieve the game. Try again or ask for a new link.');return}}
+if(remote){put('problem','Opening your game…');try{encrypted=cloud?(await cfGift(body)).gift:await legacyGift(body);if(typeof encrypted!='string'||encrypted.length>7100)throw Error()}catch{put('problem','Could not retrieve the game. It may have expired. Try again or ask for a new link.');return}}
 await unpack(await unseal(encrypted,value));$('unlock').close();$('pin').value=''
 }catch{put('problem','Check the code and make sure you received the whole link.')}
 }
