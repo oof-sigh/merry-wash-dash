@@ -1,5 +1,15 @@
 <!doctype html>
-<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Never Ending Laundry</title>
+<html lang=en><head><meta charset=utf-8>
+<meta property="og:title" content="Never Ending Laundry">
+<meta property="og:description" content="Can Mum finish the washing before the family catches her? Play the Christmas maze game.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://oof-sigh.github.io/merry-wash-dash/laundry-basket.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pixel-art laundry basket overflowing with colourful clothes">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="laundry-basket.png">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Never Ending Laundry</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#08182b;color:#fff3d2;text-align:center;font: bold 15px system-ui;min-height:100dvh;background-image:radial-gradient(#325169 1px,transparent 1.5px),linear-gradient(#102f44,#071425);background-size:36px 36px,100% 100%}
 main{width:min(96vw,465px,calc((100dvh - 218px)*.867));min-width:285px;margin:auto;padding:10px 0}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:7px}
@@ -12,7 +22,7 @@ body{background-image:radial-gradient(#496681 1px,transparent 1.5px),linear-grad
 #portrait>*{display:inline-block;width:70px;height:70px;object-fit:cover;border-radius:50%;font-size:48px}
 #portrait img{border:3px solid #ffd16b}
 dialog{color:#fff4da}input:not([type=range],[type=checkbox]){width:100%;font:16px monospace;padding:10px;border:0;border-radius:8px;margin-bottom:8px}#lock{width:auto}#feedback,#problem{color:#ffce78}a{color:#9eeada}#setup select{padding:6px}#setup{max-height:91dvh}.row button{padding:7px}#sharing button{margin:3px}#warning{color:#ffda8e}
-</style>
+ .member{border-bottom:1px solid #345069;padding:4px 0}.member .row{border:0}.member details{text-align:left;font-weight:600;margin:5px 0 9px}.member summary{cursor:pointer;color:#9eeada;font-size:13px}.member textarea{background:#08182b;color:#fff4da;border:1px solid #477188;border-radius:8px;width:100%;padding:8px;font:14px system-ui;resize:vertical;margin-top:6px}.member .limit{font-size:11px;color:#a6c8dc;margin:2px 0}#sharing .preview{display:flex;align-items:center;text-align:left;gap:12px;border:1px solid #477188;border-radius:12px;padding:8px;margin-top:12px}#sharing .preview img{width:78px;height:62px;object-fit:cover;border-radius:8px} </style></head><body>
 <main>
 <header><button id=sound aria-label="Toggle sound">🔊</button><h1><small>✦ NEVER ENDING ✦</small>LAUNDRY</h1><button id=pause aria-label="Pause">Ⅱ</button></header>
 <nav><span id=level></span><span id=life></span><span id=left></span><span id=score></span></nav>
@@ -20,10 +30,10 @@ dialog{color:#fff4da}input:not([type=range],[type=checkbox]){width:100%;font:16p
 <footer><button id=faces>👨‍👩‍👧 Family</button><button id=beer>🍺 Drop beer × 3</button><button id=share aria-label="Share game">↗ Share</button></footer>
 <div id=hint>Swipe to steer · Arrow keys · Space drops beer</div>
 </main>
-<dialog id=setup><h2>Meet the family</h2><p>Choose a photo for each face. Crops stay here until you share a link. Changing the headcount restarts the game.</p>Kids <select id=count></select> Pets <select id=pets><option>0</option><option>1</option><option>2</option></select><div id=family></div><button class=go id=done>Done</button><p><button id=clearPics>Remove all photos</button></p></dialog>
+<dialog id=setup><h2>Meet the family</h2><p>Choose photos and add your own catch phrases. Expand any pursuer’s dialogue to add family in-jokes. Crops and phrases stay here until you share a link.</p>Kids <select id=count></select> Pets <select id=pets><option>0</option><option>1</option><option>2</option></select><div id=family></div><button class=go id=done>Done</button><p><button id=clearPics>Remove all photos</button></p></dialog>
 <dialog id=editor><h2>Centre the face</h2><p>Drag to move and slide to zoom</p><canvas id=crop width=240 height=240></canvas><input type=range id=zoom min=1 max=8 step=.01><p><button id=cancel>Cancel</button> <button id=save>Use face</button></p></dialog>
 <input hidden id=file type=file accept="image/*">
-<dialog id=sharing><h2>🎁 Send the game</h2><p id=progress></p><div id=ready hidden><label><input id=lock type=checkbox checked> Require a separate code</label><p id=warning></p><input id=url aria-label="Game link" readonly><button id=send>Share…</button><button id=copyLink>Copy link</button><div id=codeBlock><p>Separate unlock code</p><input id=code readonly aria-label="Unlock code"><button id=copyCode>Copy code</button></div><p id=feedback role=status></p></div><button id=closeShare>Close</button></dialog>
+<dialog id=sharing><h2>🎁 Send the game</h2><p id=progress></p><div id=ready hidden><div class=preview><img src="laundry-basket.png" alt="Laundry basket"><div>Never Ending Laundry<p>A Christmas maze for the whole family.</p></div></div><label><input id=lock type=checkbox checked> Require a separate code</label><p id=warning></p><input id=url aria-label="Game link" readonly><button id=send>Share…</button><button id=copyLink>Copy link</button><div id=codeBlock><p>Separate unlock code</p><input id=code readonly aria-label="Unlock code"><button id=copyCode>Copy code</button></div><p id=feedback role=status></p></div><button id=closeShare>Close</button></dialog>
 <dialog id=unlock><h2>🎁 Never Ending Laundry</h2><p>Paste the code from the person who sent you the game.</p><input id=pin placeholder="Unlock code" autocapitalize=none spellcheck=false autocomplete=off><button class=go id=openGift>Open your present</button><p id=problem role=status></p><a href="./">Play without photos</a></dialog>
 <script>
 const $=id=>document.getElementById(id),c=$('board').getContext('2d'),icons=['👩','🧔','👧','👦','👶','👩‍🦱','🧒','👱','🐶','🐱'],colors=['#ffda58','#ff786a','#ae94ff','#7be2ff','#ff96c8','#9fee78','#ffa453','#efefef','#f087aa','#efc397'],pics=[]
@@ -36,7 +46,11 @@ function team(k=kids,p=pets){return [...Array.from({length:k+2},(_,i)=>i),...Arr
 function who(i){return ['Mum 👑','Dad 🍺'][i]||(i>=8?'Pet '+(i-7):'Kid '+(i-1))}
 best=+read('best')||0
 function photo(i,url){if(!url){pics[i]=null;return}let img=new Image;img.src=url;pics[i]=img}
-if(!location.hash.startsWith('#gift1='))icons.forEach((_,i)=>photo(i,read(i)))
+let custom={}
+if(!location.hash.startsWith('#gift1=')){icons.forEach((_,i)=>photo(i,read(i)));try{custom=JSON.parse(read('dialogue')||'{}')}catch{}}
+function saveCustom(){write('dialogue',JSON.stringify(custom))}
+function cleanLines(s){return s.split(/\r?\n/).map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,8)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function beep(f,d=.08){if(!ac||muted)return;let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
 const maze=[
 '.............',
@@ -58,7 +72,7 @@ function route(goal){let q=[goal],r={[goal]:0};for(let a of q)for(let d of near(
 function spawn(){cast=[188,6,0,12,52,64,30,34,91,103].slice(0,kids+2+pets).map(i=>({i,d:0,t:0,x:X(i),y:Y(i)}));mum=cast[0];turn=0;guard=3;time=0}
 function load(){targets=new Set(cells.filter(i=>i!=188&&(i%13+Math.floor(i/13))%2==0));sleep=0;drop=null;spawn()}
 function screen(m,t,p,b){$('portrait').replaceChildren();mode=m;$('title').textContent=t;$('story').innerHTML=p;$('start').textContent=b;$('cover').hidden=false}
-function fresh(){stage=1;points=0;lives=3;beers=3;load();screen('intro','🎄 Christmas Eve','Help Mum grab every laundry basket before the family catches her.<br><strong>Drop a beer</strong> and Dad will chase it, then nap for 30 seconds. Only three per game!','▶  Start the chaos')}
+function fresh(){personalDecks={};stage=1;points=0;lives=3;beers=3;load();screen('intro','🎄 Christmas Eve','Help Mum grab every laundry basket before the family catches her.<br><strong>Drop a beer</strong> and Dad will chase it, then nap for 30 seconds. Only three per game!','▶  Start the chaos')}
 function play(){if(mode=='over')fresh();mode='run';$('cover').hidden=true;try{ac??=new AudioContext;ac.resume()}catch{}beep(560)}
 function hold(){if(mode=='run')screen('paused','Tea break ☕','Swipe anywhere on the maze to turn. Tap a lane to steer towards it.','Resume')}
 $('pause').onclick=()=>mode=='paused'?play():hold();$('start').onclick=play
@@ -125,7 +139,7 @@ $('file').onchange=e=>{let f=e.target.files[0];if(!f)return;img=new Image;let ur
 $('save').onclick=()=>{let url=$('crop').toDataURL('image/jpeg',.84);photo(slot,url);write(slot,url);$('editor').close();rows()}
 $('cancel').onclick=()=>$('editor').close()
 for(let i=0;i<=6;i++)$('count').add(new Option(i,i))
-function rows(){$('family').replaceChildren();for(let i of team(+$('count').value,+$('pets').value)){let row=document.createElement('div');row.className='row';row.innerHTML='<div class=face>'+icons[i]+'</div><span>'+who(i)+'</span><button>Choose photo</button>';if(pics[i])row.firstChild.replaceWith(pics[i].cloneNode());row.lastChild.onclick=()=>{slot=i;$('file').click()};$('family').append(row)}}
+function rows(){$('family').replaceChildren();for(let i of team(+$('count').value,+$('pets').value)){let row=document.createElement('div');row.className='row';row.innerHTML='<div class=face>'+icons[i]+'</div><span>'+who(i)+'</span><button>Choose photo</button>';if(pics[i])row.firstChild.replaceWith(pics[i].cloneNode());row.lastChild.onclick=()=>{slot=i;$('file').click()};let member=document.createElement('div');member.className='member';member.append(row);if(i){let details=document.createElement('details'),summary=document.createElement('summary'),area=document.createElement('textarea'),hint=document.createElement('p');let refresh=()=>summary.textContent='Personalised dialogue ('+(custom[i]?.length||0)+')';refresh();area.rows=3;area.maxLength=960;area.setAttribute('aria-label',who(i)+' personalised dialogue');area.placeholder='One phrase per line…';area.value=(custom[i]||[]).join('\n');hint.className='limit';hint.textContent='Up to 8 phrases, 120 characters each. Your phrases play first, then the regular jokes.';area.oninput=()=>{custom[i]=cleanLines(area.value);delete personalDecks[i];saveCustom();refresh()};details.append(summary,area,hint);member.append(details)}$('family').append(member)}}
 $('faces').onclick=()=>{hold();$('count').value=kids;$('pets').value=pets;rows();$('setup').showModal()}
 $('pets').onchange=$('count').onchange=rows
 $('done').onclick=()=>{if(kids!=+$('count').value||pets!=+$('pets').value){pets=+$('pets').value;write('pets',pets);kids=+$('count').value;write('kids',kids);fresh()}$('setup').close()}
@@ -211,8 +225,12 @@ I need attention immediately. No, not like that.
 That noise was the Christmas tree. I’m as surprised as you are.
 I’m starving. You can see the bottom of my bowl in one place.
 Please stop looking for the other slipper.`}
-let decks={}
+let decks={},personalDecks={}
 function quip(i){
+if(custom[i]?.length){
+if(!personalDecks[i])personalDecks[i]=[...custom[i]]
+if(personalDecks[i].length){let deck=personalDecks[i];return '<strong>'+who(i)+'</strong><br>“'+esc(deck.splice(Math.floor(Math.random()*deck.length),1)[0])+'”'}
+}
 let role=i===1?'Dad':i>=8?'Pet':'Kid'
 if(!decks[role]?.length)decks[role]=lines[role].split('\n')
 let deck=decks[role]
@@ -253,7 +271,12 @@ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:dec(s.slice
 }
 async function pack(){
 let ids=team(),present=ids.filter(i=>pics[i])
-if(!present.length)throw Error('Choose at least one photo under Family first.')
+let variants=Object.fromEntries(ids.filter(i=>i&&custom[i]?.length).map(i=>[i,custom[i]]))
+let meta=new TextEncoder().encode(JSON.stringify(variants))
+if(meta.length>3500)throw Error('Your custom dialogue is too long for a shareable link. Shorten a few phrases and try again.')
+if(!present.length&&!Object.keys(variants).length)throw Error('Choose at least one photo or add a personalised phrase under Family first.')
+let wrap=raw=>new Uint8Array([255,meta.length>>8,meta.length&255,...meta,kids,pets,present.length,...present,...raw])
+if(!present.length)return wrap([])
 await Promise.all(present.map(i=>pics[i].decode()))
 let sheet=document.createElement('canvas')
 for(let size of [56,48,40,32,26,22,16]){
@@ -263,20 +286,33 @@ present.forEach((i,j)=>g.drawImage(pics[i],j*size,0,size,size))
 let uri=sheet.toDataURL('image/webp',.55)
 if(!uri.startsWith('data:image/webp;'))uri=sheet.toDataURL('image/jpeg',.52)
 let raw=dec(uri.split(',')[1])
-if(raw.length<4750)return new Uint8Array([kids,pets,present.length,...present,...raw])
+if(raw.length+meta.length<4750)return wrap(raw)
 }
 throw Error('Too much detail. Try a closer crop.')
 }
 async function unpack(bytes){
+let variants={}
+if(bytes[0]===255){
+let len=bytes[1]*256+bytes[2]
+if(len>3500||bytes.length<3+len+3)throw Error()
+variants=JSON.parse(new TextDecoder().decode(bytes.slice(3,3+len)))
+bytes=bytes.slice(3+len)
+}
 let [k,p,n]=bytes,ids=Array.from(bytes.slice(3,3+n))
-if(k>6||p>2||!n||n>10||new Set(ids).size!=n||ids.some(i=>!team(k,p).includes(i)))throw Error()
+if(!Number.isInteger(k)||!Number.isInteger(p)||!Number.isInteger(n))throw Error()
+let validated={}
+for(let i of team(k,p).filter(i=>i)){
+let arr=variants[i];if(Array.isArray(arr))validated[i]=arr.filter(x=>typeof x==='string').map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,8)
+}
+if(k>6||p>2||n>10||new Set(ids).size!=n||ids.some(i=>!team(k,p).includes(i)))throw Error()
+if(!n){if(bytes.length!==3||!Object.keys(validated).length)throw Error();pics.length=0;kids=k;pets=p;custom=validated;fresh();return}
 let data=bytes.slice(3+n),sheet=new Image
 sheet.src='data:image/'+(data[0]==82?'webp':'jpeg')+';base64,'+btoa(String.fromCharCode(...data))
 await sheet.decode()
 let d=sheet.height
 if(d>56||sheet.width!=n*d)throw Error()
 let tile=document.createElement('canvas');tile.width=tile.height=d
-pics.length=0;kids=k;pets=p
+pics.length=0;kids=k;pets=p;custom=validated
 ids.forEach((i,j)=>{tile.getContext('2d').drawImage(sheet,-j*d,0);photo(i,tile.toDataURL())})
 await Promise.all(ids.map(i=>pics[i].decode()))
 fresh()
@@ -285,7 +321,7 @@ function outputGift(){
 let locked=$('lock').checked
 $('url').value=giftURL+(locked?'':'.'+secret)
 $('codeBlock').hidden=!locked
-$('warning').textContent=locked?'Send the link first. Give the code separately, ideally by another channel.':'Anyone who gets this link can see the faces. Only send it to people you trust.'
+$('warning').textContent=locked?'Send the link first. Give the code separately, ideally by another channel.':'Anyone who gets this link can see the faces and phrases. Only send it to people you trust.'
 }
 $('lock').onchange=outputGift
 $('share').onclick=async()=>{
@@ -294,7 +330,7 @@ put('progress','Preparing your family link…')
 try{
 let [data,key]=await seal(await pack())
 giftURL=base+'#gift1='+data;secret=key;$('code').value=secret
-outputGift();$('ready').hidden=false;put('progress','Only tiny crops are included. No photos are uploaded to the site.')
+outputGift();$('ready').hidden=false;put('progress','Your tiny face crops and personalised phrases are encrypted in the link. Nothing is uploaded to the site.')
 }catch(e){put('progress',e.message||'Unable to prepare link. Try again.')}
 }
 async function copyField(id){
@@ -304,7 +340,7 @@ try{await navigator.clipboard.writeText(el.value);put('feedback',id==='code'?'Co
 $('copyLink').onclick=()=>copyField('url')
 $('copyCode').onclick=()=>copyField('code')
 $('send').hidden=!navigator.share
-$('send').onclick=async()=>{try{await navigator.share({url:$('url').value})}catch(e){if(e.name!='AbortError')put('feedback','Use Copy link and paste it into WhatsApp.')}}
+$('send').onclick=async()=>{try{await navigator.share({title:'Never Ending Laundry',text:'🧺 Your Christmas laundry challenge!',url:$('url').value})}catch(e){if(e.name!='AbortError')put('feedback','Use Copy link and paste it into WhatsApp.')}}
 $('closeShare').onclick=()=>$('sharing').close()
 $('sharing').onclose=()=>{secret=giftURL=$('url').value=$('code').value='';put('feedback','')}
 async function openGift(){
@@ -325,4 +361,4 @@ if(key)await unlock(key)
 window.addEventListener('hashchange',()=>location.reload())
 
 fresh();if(guest)openGift();requestAnimationFrame(frame)
-</script></html>
+</script></body></html>
