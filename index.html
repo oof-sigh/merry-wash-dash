@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mum’s Merry Wash Dash</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08182b;color:#fff3d2;text-align:center;font: bold 15px system-ui;min-height:100dvh;background-image:radial-gradient(#325169 1px,transparent 1.5px),linear-gradient(#102f44,#071425);background-size:36px 36px,100% 100%}
+main{width:min(96vw,465px,calc((100dvh - 218px)*.867));min-width:285px;margin:auto;padding:10px 0}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+h1{font:1000 clamp(26px,4.4vh,40px)/1 system-ui;letter-spacing:-1.8px;text-shadow:0 4px #893645;margin:0;transform:rotate(-2deg);white-space:nowrap}small{display:block;font:900 11px monospace;letter-spacing:3px;color:#77efd1;text-shadow:none;margin-bottom:4px}
+button,select,.pick{font:800 14px system-ui;background:#22455b;color:#fff4da;border:1px solid #477188;border-radius:12px;padding:10px;cursor:pointer;box-shadow:0 3px #041321;touch-action:manipulation}button:active{transform:translateY(2px)}button:disabled{opacity:.55}
+nav{margin:12px 0 6px;font:900 15px monospace}#life{color:#ff6873;font-size:19px}#score{color:#ffd16b}section{position:relative}canvas{display:block;width:100%;touch-action:none;border-radius:16px;box-shadow:0 5px 0 #041120}#cover{position:absolute;inset:0;display:grid;place-items:center;background:#07172c33;border-radius:16px}#card,dialog{color:inherit;background:#10283e;border:2px solid #79e7ce;border-radius:20px;padding:16px;box-shadow:0 6px #06162b,0 12px 35px #0009;width:86%}
+h2{margin:0;font-size:22px;letter-spacing:-.6px}p{font-weight:550;font-size:14px;line-height:1.45;margin:8px 0 13px}strong{color:#ffcd66}.go{background:#ffcf62;color:#182537;border:0;box-shadow:0 4px #b76a32;width:100%;font-size:17px}footer{margin-top:11px}#beer{flex:1;background:#c33e50;border-color:#ff8790;font-size:16px}#hint{font-size:12px;color:#a6c8dc;margin:9px 0}dialog{width:min(94vw,400px);max-height:94dvh}dialog::backdrop{background:#020d20dd}.row{padding:5px;border-bottom:1px solid #345069}.row span{flex:1;text-align:left}.row img,.face{width:40px;height:40px;border-radius:50%;object-fit:cover;font-size:28px}#crop{width:200px;border-radius:50%;margin:15px auto}input{width:95%}[hidden],#cover[hidden]{display:none}#family{margin-bottom:12px}header button{padding:8px;font-size:20px}
+</style>
+<main>
+<header><button id=sound aria-label="Toggle sound">🔊</button><h1><small>✦ MUM’S MERRY ✦</small>WASH DASH</h1><button id=pause aria-label="Pause">Ⅱ</button></header>
+<nav><span id=level></span><span id=life></span><span id=left></span><span id=score></span></nav>
+<section><canvas id=board width=780 height=900></canvas><div id=cover><div id=card><h2 id=title></h2><p id=story></p><button class=go id=start></button></div></div></section>
+<footer><button id=faces>👨‍👩‍👧 Family</button><button id=beer>🍺 Drop beer × 3</button><button id=share aria-label="Share game">↗ Share</button></footer>
+<div id=hint>Swipe to steer · Arrow keys · Space drops beer</div>
+</main>
+<dialog id=setup><h2>Meet the family</h2><p>Choose a photo for each face. Crops stay in this browser. Changing the headcount restarts the game.</p>Kids <select id=count></select><div id=family></div><button class=go id=done>Done</button><p><button id=clearPics>Remove all photos</button></p></dialog>
+<dialog id=editor><h2>Centre the face</h2><p>Drag to move and slide to zoom</p><canvas id=crop width=240 height=240></canvas><input type=range id=zoom min=1 max=8 step=.01><p><button id=cancel>Cancel</button> <button id=save>Use face</button></p></dialog>
+<input hidden id=file type=file accept="image/*">
+<script>
+const $=id=>document.getElementById(id),c=$('board').getContext('2d'),icons=['👩','🧔','👧','👦','👶','👩‍🦱','🧒','👱'],colors=['#ffda58','#ff786a','#ae94ff','#7be2ff','#ff96c8','#9fee78','#ffa453','#efefef'],pics=[]
+let kids=4,stage,points,lives,beers,targets,cast,mum,drop,sleep,guard,time,mode,turn,muted=false,ac,best=0
+function read(k){try{return localStorage.getItem('wash1'+k)}catch{}}
+function write(k,v){try{localStorage.setItem('wash1'+k,v)}catch{$('hint').textContent='Storage unavailable · Changes last this session'}}
+kids=+read('kids')||4;best=+read('best')||0
+function photo(i,url){if(!url){pics[i]=null;return}let img=new Image;img.src=url;pics[i]=img}
+icons.forEach((_,i)=>photo(i,read(i)))
+function beep(f,d=.08){if(!ac||muted)return;let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
+const maze=[
+'.............',
+'.##.##.##.##.',
+'......#......',
+'.#.##.#.##.#.',
+'.#.........#.',
+'...#.###.#...',
+'##.#.....#.##',
+'.....#.#.....',
+'.###.....###.',
+'...#.###.#...',
+'.#.........#.',
+'.#.##.#.##.#.',
+'......#......',
+'.##.##.##.##.',
+'.............'].join(''),dirs=[1,-1,13,-13],cells=[...maze].flatMap((v,i)=>v=='.'?[i]:[]),near=i=>dirs.filter(d=>maze[i+d]=='.'&&Math.abs(i%13-(i+d)%13)<=1),X=i=>i%13+.5,Y=i=>Math.floor(i/13)+.5
+function route(goal){let q=[goal],r={[goal]:0};for(let a of q)for(let d of near(a))if(r[a+d]==null){r[a+d]=r[a]+1;q.push(a+d)}return r}
+function spawn(){cast=[188,6,0,12,52,64,30,34].slice(0,kids+2).map(i=>({i,d:0,t:0,x:X(i),y:Y(i)}));mum=cast[0];turn=0;guard=3;time=0}
+function load(){targets=new Set(cells.filter(i=>i!=188&&(i%13+Math.floor(i/13))%2==0));sleep=0;drop=null;spawn()}
+function screen(m,t,p,b){mode=m;$('title').textContent=t;$('story').innerHTML=p;$('start').textContent=b;$('cover').hidden=false}
+function fresh(){stage=1;points=0;lives=3;beers=3;load();screen('intro','🎄 Christmas Eve','Help Mum grab every laundry basket before the family catches her.<br><strong>Drop a beer</strong> and Dad will chase it, then nap for 30 seconds. Only three per game!','▶  Start the chaos')}
+function play(){if(mode=='over')fresh();mode='run';$('cover').hidden=true;try{ac??=new AudioContext;ac.resume()}catch{}beep(560)}
+function hold(){if(mode=='run')screen('paused','Tea break ☕','Swipe anywhere on the maze to turn. Tap a lane to steer towards it.','Resume')}
+$('pause').onclick=()=>mode=='paused'?play():hold();$('start').onclick=play
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hold()})
+$('sound').onclick=()=>{$('sound').textContent=(muted=!muted)?'🔇':'🔊';beep(600)}
+function pour(){if(mode!='run'||!beers||drop!=null||sleep)return;beers--;drop=mum.i;beep(320)}
+$('beer').onclick=pour
+function steer(d){if(mode!='run')return;turn=d;if(mum.t&&mum.d==-d){mum.i+=mum.d;mum.d=d;mum.t=1-mum.t}}
+function drag(el,fn){let x,y;el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);x=e.clientX;y=e.clientY};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId)&&fn(e.clientX-x,e.clientY-y)){x=e.clientX;y=e.clientY}}}
+const direction=(x,y)=>Math.abs(x)>Math.abs(y)?Math.sign(x):13*Math.sign(y)
+drag($('board'),(x,y)=>{if(Math.hypot(x,y)>14){steer(direction(x,y));return true}})
+let down
+$('board').addEventListener('pointerdown',e=>down=[e.clientX,e.clientY])
+$('board').onpointerup=e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<9){let r=$('board').getBoundingClientRect();steer(direction((e.clientX-r.left)*13/r.width-mum.x,(e.clientY-r.top)*15/r.height-mum.y))}}
+onkeydown=e=>{if(document.querySelector('dialog[open]'))return;let d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-13,ArrowDown:13}[e.key];if(d){e.preventDefault();steer(d)}if(e.code=='Space'){e.preventDefault();if(!e.repeat)pour()}if(e.key=='Escape')hold()}
+function tick(dt){
+if(!time&&!near(mum.i).includes(turn)&&drop==null)return
+time+=dt;guard-=dt;sleep=Math.max(0,sleep-dt)
+for(let [n,a] of cast.entries()){
+let bait=n==1&&drop!=null
+if(n&&(n==1&&sleep||!bait&&time<n*.68))continue
+if(!a.t){
+let opts=near(a.i)
+if(!n){if(opts.includes(turn)){a.d=turn;turn=0}else if(!opts.includes(a.d))a.d=0}
+else{if(!bait&&opts.length>1)opts=opts.filter(d=>d!=-a.d)
+let r=route(bait?drop:mum.i);a.d=bait||Math.random()<Math.min(.28+stage*.065,.83)?opts.sort((x,y)=>r[a.i+x]-r[a.i+y])[0]:opts[Math.floor(Math.random()*opts.length)]}
+}
+if(a.d){a.t+=dt*(!n?4.6:bait?5.4:Math.min(3.95,1.45+stage*.22+n*.04));if(a.t>=1){a.i+=a.d;a.t=0}}
+a.x=X(a.i)+a.t*(X(a.i+a.d)-X(a.i));a.y=Y(a.i)+a.t*(Y(a.i+a.d)-Y(a.i))
+if(!n&&targets.delete(a.i)){points+=10;beep(700+targets.size%4*90);if(points>best){best=points;write('best',best)}if(!targets.size){stage++;load();screen('next','Laundry done!','Someone’s found another pile. The family is getting faster.','Start level '+stage);return}}
+if(bait&&a.i==drop){drop=null;sleep=30;a.t=a.d=0;beep(170,.5);continue}
+if(n&&!bait&&guard<=0&&Math.hypot(a.x-mum.x,a.y-mum.y)<.76){
+lives--;beep(110,.45);let msg=n==1?'Dad wants to know where his socks are.':'“Muuum! I can’t find my charger!”'
+if(lives){spawn();screen('caught','Mum! 😬',msg,'Keep going')}else screen('over','Mum’s off duty',msg+'<br><strong>'+points+' points · Best '+best+'</strong>','Play again');return}
+}}
+function box(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function label(s,x,y,size,color='white'){c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.font='bold '+size+'px system-ui';c.fillText(s,x,y)}
+function draw(){
+box(0,0,780,900,26,'#52b6b0');box(5,5,770,890,23,'#102339')
+for(let i=0;i<195;i++){let x=X(i)*60,y=Y(i)*60
+if(maze[i]=='#'){let w=maze[i+1]=='#'?60:0,h=maze[i+13]=='#'?60:0
+for(let [a,b] of [[w,0],[0,h]]){box(x-25,y-25,50+a,50+b,13,'#115265');box(x-25,y-25,50+a,43+b,13,'#228581');box(x-22,y-23,44+a,7,4,'#9debd6')}
+if(i%3==0)label('✦',x,y,21,'#85d8bf')}
+if(targets.has(i)){box(x-12,y-12,15,15,6,'#ffe6ac');box(x-2,y-14,14,17,5,'#ff7375');box(x-14,y-4,28,17,4,'#f2ad50');box(x-17,y-6,34,5,2,'#fff3c2');for(let j of [-8,0,8])box(x+j-2,y+2,4,7,2,'#aa623e')}
+}
+if(drop!=null)label('🍺',X(drop)*60,Y(drop)*60,46)
+for(let n=cast.length-1;n>=0;n--){let a=cast[n],x=a.x*60,y=a.y*60
+if(!n){c.shadowColor='#ffca50';c.shadowBlur=19}
+box(x-29,y-29,58,58,29,colors[n]);c.shadowBlur=0
+if(pics[n]?.naturalWidth){c.save();c.beginPath();c.arc(x,y,25,0,7);c.clip();c.drawImage(pics[n],x-25,y-25,50,50);c.restore()}else label(icons[n],x,y,41)
+if(n==1&&sleep)label('💤',x,y,44)
+if(!n){label('👑',x,y-28,30);if(guard>0&&time)c.strokeStyle='white',c.beginPath(),c.arc(x,y,33,0,7),c.stroke()}
+}}
+function put(id,v){if($(id).textContent!=v)$(id).textContent=v}
+function hud(){put('life','♥'.repeat(lives));put('level','LV '+stage);put('left','🧺 '+targets.size);put('score',points+' pts');put('beer',sleep?'💤 Dad · '+Math.ceil(sleep)+'s':drop!=null?'🍺 Dad’s on his way':'🍺 Drop beer × '+beers);$('beer').disabled=mode!='run'||!!sleep||drop!=null;put('hint',mode=='run'&&!time?'Swipe on the maze to begin!':'Swipe to steer · Arrow keys · Space drops beer')}
+let prev=0
+function frame(t){if(mode=='run')tick(Math.min(.045,(t-prev)/1000));prev=t;draw();hud();requestAnimationFrame(frame)}
+let slot,img,dx,dy,z,ctx=$('crop').getContext('2d')
+function render(){let w=img.width*z,h=img.height*z;dx=Math.max(240-w,Math.min(0,dx));dy=Math.max(240-h,Math.min(0,dy));ctx.fillStyle='#21344a';ctx.fillRect(0,0,240,240);ctx.drawImage(img,dx,dy,w,h)}
+drag($('crop'),(x,y)=>{dx+=x*1.2;dy+=y*1.2;render();return true})
+$('zoom').oninput=()=>{let a=240/Math.min(img.width,img.height)*$('zoom').value;dx=120+(dx-120)*a/z;dy=120+(dy-120)*a/z;z=a;render()}
+$('file').onchange=e=>{let f=e.target.files[0];if(!f)return;img=new Image;let url=URL.createObjectURL(f);img.onload=()=>{URL.revokeObjectURL(url);$('zoom').value=1;z=240/Math.min(img.width,img.height);dx=120-img.width*z/2;dy=120-img.height*z/2;render();$('editor').showModal()};img.onerror=()=>{URL.revokeObjectURL(url);alert('Try a JPEG or PNG photo.')};img.src=url;e.target.value=''}
+$('save').onclick=()=>{let url=$('crop').toDataURL('image/jpeg',.84);photo(slot,url);write(slot,url);$('editor').close();rows()}
+$('cancel').onclick=()=>$('editor').close()
+for(let i=0;i<=6;i++)$('count').add(new Option(i,i))
+function rows(){$('family').replaceChildren();for(let i=0;i<+$('count').value+2;i++){let row=document.createElement('div');row.className='row';row.innerHTML='<div class=face>'+icons[i]+'</div><span>'+(['Mum 👑','Dad 🍺'][i]||'Kid '+(i-1))+'</span><button>Choose photo</button>';if(pics[i])row.firstChild.replaceWith(pics[i].cloneNode());row.lastChild.onclick=()=>{slot=i;$('file').click()};$('family').append(row)}}
+$('faces').onclick=()=>{hold();$('count').value=kids;rows();$('setup').showModal()}
+$('count').onchange=rows
+$('done').onclick=()=>{if(kids!=+$('count').value){kids=+$('count').value;write('kids',kids);fresh()}$('setup').close()}
+$('clearPics').onclick=()=>{if(confirm('Remove all saved faces?')){icons.forEach((_,i)=>{photo(i,null);write(i,'')});rows()}}
+$('share').onclick=async()=>{hold();if(location.protocol=='file:'){alert('This is the offline copy. Share the hosted web address once published.');return}let url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({title:document.title,text:'Can you get the washing done before the family catches you? 🎄 Add your own faces under Family!',url});else{await navigator.clipboard.writeText(url);alert('Game link copied. Photos stay on this device.')}}catch(e){if(e.name!='AbortError')prompt('Copy game link',url)}}
+fresh();requestAnimationFrame(frame)
+</script></html>
