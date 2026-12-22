@@ -52,7 +52,7 @@ function saveCustom(){write('dialogue',JSON.stringify(custom))}
 function cleanLines(s){return s.split(/\r?\n/).map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,8)}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function beep(f,d=.08){if(!ac||muted)return;let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}
-const maze=[
+const original=[
 '.............',
 '.##.##.##.##.',
 '......#......',
@@ -67,10 +67,29 @@ const maze=[
 '.#.##.#.##.#.',
 '......#......',
 '.##.##.##.##.',
-'.............'].join(''),dirs=[1,-1,13,-13],cells=[...maze].flatMap((v,i)=>v=='.'?[i]:[]),near=i=>dirs.filter(d=>maze[i+d]=='.'&&Math.abs(i%13-(i+d)%13)<=1),X=i=>i%13+.5,Y=i=>Math.floor(i/13)+.5
+'.............'].join('');let maze=original,dirs=[1,-1,13,-13],cells=[...maze].flatMap((v,i)=>v=='.'?[i]:[]),near=i=>dirs.filter(d=>maze[i+d]=='.'&&Math.abs(i%13-(i+d)%13)<=1),X=i=>i%13+.5,Y=i=>Math.floor(i/13)+.5
 function route(goal){let q=[goal],r={[goal]:0};for(let a of q)for(let d of near(a))if(r[a+d]==null){r[a+d]=r[a]+1;q.push(a+d)}return r}
 function spawn(){cast=[188,6,0,12,52,64,30,34,91,103].slice(0,kids+2+pets).map(i=>({i,d:0,t:0,x:X(i),y:Y(i)}));mum=cast[0];turn=0;guard=3;time=0}
-function load(){targets=new Set(cells.filter(i=>i!=188&&(i%13+Math.floor(i/13))%2==0));sleep=0;drop=null;spawn()}
+function layout(level){
+maze=original
+if(level>1){
+let seed=level*2654435761>>>0
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed}
+let tiles=Array(195).fill('.'),keep=[30,34,52,64,91,103,188]
+let candidates=[]
+for(let y=1;y<14;y++)for(let x=1;x<=6;x++)candidates.push(y*13+x)
+while(candidates.length&&tiles.filter(v=>v=='#').length<57){
+let i=candidates.splice(rand()%candidates.length,1)[0],j=i+12-2*(i%13)
+if(keep.includes(i)||keep.includes(j))continue
+tiles[i]=tiles[j]='#';maze=tiles.join('')
+let open=tiles.flatMap((v,k)=>v=='.'?[k]:[])
+if(open.some(k=>near(k).length<2)||Object.keys(route(188)).length!==open.length)tiles[i]=tiles[j]='.'
+}
+maze=tiles.join('')
+}
+cells=[...maze].flatMap((v,i)=>v=='.'?[i]:[])
+}
+function load(){layout(stage);targets=new Set(cells.filter(i=>i!=188&&(i%13+Math.floor(i/13))%2==0));sleep=0;drop=null;spawn()}
 function screen(m,t,p,b){$('portrait').replaceChildren();mode=m;$('title').textContent=t;$('story').innerHTML=p;$('start').textContent=b;$('cover').hidden=false}
 function fresh(){personalDecks={};stage=1;points=0;lives=3;beers=3;load();screen('intro','🎄 Christmas Eve','Help Mum grab every laundry basket before the family catches her.<br><strong>Drop a beer</strong> and Dad will chase it, then nap for 30 seconds. Only three per game!','▶  Start the chaos')}
 function play(){if(mode=='over')fresh();mode='run';$('cover').hidden=true;try{ac??=new AudioContext;ac.resume()}catch{}beep(560)}
@@ -102,7 +121,7 @@ let r=route(bait?drop:mum.i);a.d=bait||Math.random()<Math.min(.28+stage*.065,.83
 }
 if(a.d){a.t+=dt*(!n?4.6:bait?5.4:Math.min(3.95,1.45+stage*.22+n*.04));if(a.t>=1){a.i+=a.d;a.t=0}}
 a.x=X(a.i)+a.t*(X(a.i+a.d)-X(a.i));a.y=Y(a.i)+a.t*(Y(a.i+a.d)-Y(a.i))
-if(!n&&targets.delete(a.i)){points+=10;beep(700+targets.size%4*90);if(points>best){best=points;write('best',best)}if(!targets.size){stage++;load();screen('next','Laundry done!','Someone’s found another pile. The family is getting faster.','Start level '+stage);return}}
+if(!n&&targets.delete(a.i)){points+=10;beep(700+targets.size%4*90);if(points>best){best=points;write('best',best)}if(!targets.size){stage++;load();screen('next','Laundry done!','New maze, fresh washing and a faster family.','Start level '+stage);return}}
 if(bait&&a.i==drop){drop=null;sleep=30;a.t=a.d=0;beep(170,.5);continue}
 if(n&&!bait&&guard<=0&&Math.hypot(a.x-mum.x,a.y-mum.y)<.76){
 lives--;beep(110,.45);let culprit=team()[n],msg=quip(culprit)
